@@ -43,8 +43,8 @@ import type {
   DependencyNodeType,
 } from '@/types/analysis.types';
 import { LatticeLoader } from '@/components/react-bits/LatticeLoader';
-import { API_BASE_URL } from '@/constants/config';
-import { getSessionToken } from '@/lib/api-client';
+import { API_ENDPOINTS } from '@/constants/config';
+import { apiClient } from '@/lib/api-client';
 
 interface DependencyGraphViewProps {
   sessionId: string;
@@ -283,22 +283,11 @@ function DependencyGraphContent({
     try {
       setIsLoading(true);
       setError('');
-      const token = getSessionToken(sessionId);
-      const headers: Record<string, string> = {};
-      if (token) {
-        headers['X-Session-Token'] = token;
-        headers['Authorization'] = `Bearer ${token}`;
-      }
-      const response = await fetch(`${API_BASE_URL}/api/analysis/${sessionId}/dependencies`, {
-        headers,
-        credentials: 'include',
-      });
-      if (!response.ok) {
-        throw new Error(`Failed to load dependency graph (${response.status})`);
-      }
-      const data = await response.json();
-      if (data?.data?.dependencyGraph) {
-        setGraphData(data.data.dependencyGraph);
+      const response = await apiClient.get<{ dependencyGraph: DependencyGraphData }>(
+        API_ENDPOINTS.GET_DEPENDENCIES(sessionId)
+      );
+      if (response?.data?.dependencyGraph) {
+        setGraphData(response.data.dependencyGraph);
       } else {
         throw new Error('Malformed dependency graph response');
       }

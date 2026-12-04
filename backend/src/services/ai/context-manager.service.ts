@@ -116,17 +116,38 @@ export class ContextManagerService {
   }
 
   summarizeChatHistory(messages: ChatMessage[]): string {
-    if (messages.length === 0) {
+    if (!messages || messages.length === 0) {
       return '';
     }
 
-    // Create a summary of older messages
-    const summary = messages
-      .slice(0, -5) // Exclude last 5 messages
-      .map(m => `${m.role}: ${m.content.substring(0, 100)}...`)
-      .join('\n');
+    // Retain the last 6 messages (3 conversation turns) in full, bounded for token safety
+    const MAX_RECENT = 6;
+    const recentMessages = messages.slice(-MAX_RECENT);
+    const olderMessages = messages.slice(0, -MAX_RECENT);
 
-    return `Previous conversation summary:\n${summary}`;
+    const parts: string[] = [];
+
+    // If earlier conversation existed, provide a concise synopsis of user topics
+    if (olderMessages.length > 0) {
+      const olderTopics = olderMessages
+        .filter((m) => m.role === 'user')
+        .map((m) => (m.content.length > 60 ? m.content.slice(0, 60) + '...' : m.content))
+        .join('; ');
+      if (olderTopics) {
+        parts.push(`[Prior conversation topics: ${olderTopics}]`);
+      }
+    }
+
+    for (const msg of recentMessages) {
+      const roleLabel = msg.role === 'user' ? 'User' : 'Assistant';
+      const cleanContent =
+        msg.content.length > 1200
+          ? `${msg.content.slice(0, 1200)}\n... [truncated]`
+          : msg.content;
+      parts.push(`${roleLabel}: ${cleanContent}`);
+    }
+
+    return parts.join('\n\n');
   }
 
   prioritizeRelatedFiles(

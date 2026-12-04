@@ -31,7 +31,7 @@ import {
 } from '../utils/file-processor.util';
 import { redactObject, redactString } from '../utils/logger.util';
 import { openaiService } from '../services/ai/openai.service';
-import { chatService } from '../services/ai/chat.service';
+import { chatService, cleanRoboticIntroduction } from '../services/ai/chat.service';
 import { chatController } from '../controllers/chat.controller';
 import { openai, AI_CONFIG, MODELS } from '../config/openai.config';
 import config, { validateConfig } from '../config/env.config';
@@ -4290,6 +4290,280 @@ def test_inference():
     assert(errorResponse);
     assert.strictEqual(errorResponse.statusCode, 401);
     assert(errorResponse.message.includes('Session access token is required'));
+  });
+
+  // --- SUITE 34: Codebase Chat Intelligence & Natural Response Optimization (Phase 2.4.3) ---
+  console.log('\n--- 34. Codebase Chat Intelligence & Natural Response Optimization (Phase 2.4.3) ---');
+
+  // Test 1: No robotic question-repetition introductions
+  await test('NAT-01: cleanRoboticIntroduction eliminates robotic question re-analyses and formulaic prefixes', () => {
+    const cases = [
+      {
+        input: 'Direct answer: This repository is an Express backend with TypeScript.',
+        expected: 'This repository is an Express backend with TypeScript.',
+      },
+      {
+        input: '**Direct Answer:** The user is asking about authentication.\n\nAuthentication uses HMAC tokens.',
+        expected: 'Authentication uses HMAC tokens.',
+      },
+      {
+        input: 'The key terms in your question are database and models.\n\nThe database layer uses PostgreSQL with Prisma.',
+        expected: 'The database layer uses PostgreSQL with Prisma.',
+      },
+      {
+        input: 'Based on your question, here is an explanation: The ingestion workflow extracts ZIP archives.',
+        expected: 'The ingestion workflow extracts ZIP archives.',
+      },
+      {
+        input: 'Here are 5 points explaining the architecture:\n1. Entry point\n2. Router',
+        expected: '1. Entry point\n2. Router',
+      },
+      {
+        input: 'You asked: How does rate limiting work?\nRate limiting is implemented using an in-memory sliding window.',
+        expected: 'Rate limiting is implemented using an in-memory sliding window.',
+      },
+    ];
+
+    for (const c of cases) {
+      const actual = cleanRoboticIntroduction(c.input);
+      assert.strictEqual(actual, c.expected, `Failed to clean robotic input: ${c.input}`);
+    }
+  });
+
+  // Test 2: Natural repository overview responses
+  await test('NAT-02: Overview questions prioritize documentation, entrypoints, and high-level architectural comprehension', async () => {
+    const files = new Map([
+      ['README.md', '# AI Explainer\nAn intelligent developer tool for understanding codebases.'],
+      ['package.json', '{"name":"ai-explainer","dependencies":{"express":"^4.18.2"}}'],
+      ['src/server.ts', 'import express from "express"; const app = express(); app.listen(3000);'],
+      ['src/utils/ast-parser.ts', 'export function parseAST() { return {}; }'],
+    ]);
+
+    const { sessionId } = sessionService.createSession({
+      fileTree: fileTreeService.generateFileTree(files),
+      metadata: fileTreeService.generateMetadata(files, 'overview-test'),
+      files,
+      source: 'zip',
+    });
+
+    try {
+      const context: any = (chatService as any).prepareChatContext(
+        sessionId,
+        'What is this repository about and how does it work?'
+      );
+
+      // Verify prompt instructions prioritize high-level understanding over low-level trivia
+      assert(context.systemPrompt.includes('Repository Overview Questions:'), 'System prompt must include overview directives');
+      assert(context.systemPrompt.includes('Prioritize understanding over implementation trivia'), 'Must prioritize comprehension');
+      assert(context.systemPrompt.includes('Do NOT start with low-level internal details'), 'Must forbid starting with internal trivia');
+
+      // Verify README.md, package.json, and server.ts were prioritized in references
+      const refPaths = context.references.map((r: any) => r.path);
+      assert(refPaths.includes('README.md'), 'Must retrieve README.md for overview');
+      assert(refPaths.includes('package.json'), 'Must retrieve package.json for overview');
+      assert(refPaths.includes('src/server.ts'), 'Must retrieve server.ts for overview');
+    } finally {
+      sessionService.deleteSession(sessionId);
+    }
+  });
+
+  // Test 3: Exact requested bullet counts
+  await test('NAT-03: System prompt instructs strict adherence to exact requested bullet/item counts', () => {
+    const systemPrompt = promptBuilderService.buildChatSystemPrompt();
+    assert(systemPrompt.includes('produce EXACTLY the requested count'), 'Must enforce exact count');
+    assert(systemPrompt.includes('starting immediately with item 1 with no preamble'), 'Must forbid lead-in preamble');
+  });
+
+  // Test 4: Repository-specific answers grounded in retrieved source code
+  await test('NAT-04: Topic-specific queries retrieve relevant source files and attach verified references', () => {
+    const files = new Map([
+      ['src/middleware/auth.ts', 'export function verifyToken(token: string) { return true; }'],
+      ['src/controllers/user.controller.ts', 'export class UserController {}'],
+      ['src/services/billing.service.ts', 'export class BillingService {}'],
+      ['src/routes/api.routes.ts', 'export const router = {};'],
+    ]);
+
+    const { sessionId } = sessionService.createSession({
+      fileTree: fileTreeService.generateFileTree(files),
+      metadata: fileTreeService.generateMetadata(files, 'retrieval-test'),
+      files,
+      source: 'zip',
+    });
+
+    try {
+      const context: any = (chatService as any).prepareChatContext(
+        sessionId,
+        'How does user authentication and token verification work?'
+      );
+
+      const refPaths = context.references.map((r: any) => r.path);
+      assert(refPaths.includes('src/middleware/auth.ts'), 'Must retrieve auth.ts for authentication query');
+      assert(context.prompt.includes('verifyToken'), 'Prompt code context must include auth implementation');
+    } finally {
+      sessionService.deleteSession(sessionId);
+    }
+  });
+
+  // Test 5: Follow-up question context retention
+  await test('NAT-05: Multi-turn conversation retains active conversation history verbatim across turns', async () => {
+    const files = new Map([['app.js', 'console.log("hello");']]);
+    const { sessionId } = sessionService.createSession({
+      fileTree: fileTreeService.generateFileTree(files),
+      metadata: fileTreeService.generateMetadata(files, 'history-test'),
+      files,
+      source: 'zip',
+    });
+
+    const origComp = openaiService.generateCompletion;
+    try {
+      // Mock completion turn 1
+      openaiService.generateCompletion = async () => '1. Modular routing\n2. JWT authentication\n3. SQLite persistence';
+      await chatService.sendMessage(sessionId, 'Explain the architecture in 3 points.');
+
+      // Mock completion turn 2
+      openaiService.generateCompletion = async (prompt) => {
+        // Assert that turn 2 received turn 1 history
+        assert(prompt.includes('Explain the architecture in 3 points.'), 'Prompt must contain previous user question');
+        assert(prompt.includes('2. JWT authentication'), 'Prompt must contain previous assistant response');
+        return 'JWT authentication uses RS256 with 15-minute token rotation.';
+      };
+
+      await chatService.sendMessage(sessionId, 'Explain that second point in more detail.');
+
+      const history = chatService.getHistory(sessionId);
+      assert.strictEqual(history.length, 4, 'History must contain 2 complete conversation turns');
+      assert.strictEqual(history[0].role, 'user');
+      assert.strictEqual(history[1].role, 'assistant');
+      assert.strictEqual(history[2].role, 'user');
+      assert.strictEqual(history[3].role, 'assistant');
+    } finally {
+      openaiService.generateCompletion = origComp;
+      sessionService.deleteSession(sessionId);
+    }
+  });
+
+  // Test 6: Correct handling of missing repository evidence
+  await test('NAT-06: Directs model to honestly state absence when queried feature is not in codebase', () => {
+    const systemPrompt = promptBuilderService.buildChatSystemPrompt();
+    assert(systemPrompt.includes('acknowledge that limitation honestly rather than hallucinating'), 'Must forbid hallucination');
+    assert(systemPrompt.includes('absent or evidence is unavailable'), 'Must direct honest disclosure');
+  });
+
+  // Test 7: Recommendations grounded in actual implementation
+  await test('NAT-07: Recommendations are grounded in actual repository limitations, why it matters, and next steps', () => {
+    const systemPrompt = promptBuilderService.buildChatSystemPrompt();
+    assert(systemPrompt.includes('Recommendations & improvements'), 'Must include recommendations directive');
+    assert(systemPrompt.toLowerCase().includes('identify the relevant implementation, explain the actual limitation'), 'Must require identifying code limitation');
+    assert(systemPrompt.includes('concrete practical next step'), 'Must require actionable step');
+  });
+
+  // Test 8: Session isolation between repositories
+  await test('NAT-08: Complete session isolation guarantees zero cross-contamination of files and chat history', async () => {
+    const filesA = new Map([['repoA.ts', 'const REPO_A = true;']]);
+    const filesB = new Map([['repoB.py', 'REPO_B = True']]);
+
+    const sessionA = sessionService.createSession({
+      fileTree: fileTreeService.generateFileTree(filesA),
+      metadata: fileTreeService.generateMetadata(filesA, 'session-A'),
+      files: filesA,
+      source: 'zip',
+    });
+
+    const sessionB = sessionService.createSession({
+      fileTree: fileTreeService.generateFileTree(filesB),
+      metadata: fileTreeService.generateMetadata(filesB, 'session-B'),
+      files: filesB,
+      source: 'zip',
+    });
+
+    const origComp = openaiService.generateCompletion;
+    try {
+      openaiService.generateCompletion = async () => 'Answer A';
+      await chatService.sendMessage(sessionA.sessionId, 'Question for Session A');
+
+      const historyA = chatService.getHistory(sessionA.sessionId);
+      const historyB = chatService.getHistory(sessionB.sessionId);
+
+      assert.strictEqual(historyA.length, 2, 'Session A must have 2 messages');
+      assert.strictEqual(historyB.length, 0, 'Session B must have 0 messages');
+
+      const ctxA: any = (chatService as any).prepareChatContext(sessionA.sessionId, 'What is here?');
+      assert(ctxA.prompt.includes('REPO_A'), 'Session A context must only include Session A files');
+      assert(!ctxA.prompt.includes('REPO_B'), 'Session A context must never contain Session B files');
+    } finally {
+      openaiService.generateCompletion = origComp;
+      sessionService.deleteSession(sessionA.sessionId);
+      sessionService.deleteSession(sessionB.sessionId);
+    }
+  });
+
+  // Test 9: Streaming response behavior
+  await test('NAT-09: streamMessage emits clean content chunks without exposing internal reasoning', async () => {
+    const origStream = openaiService.generateStreamingCompletion;
+    const files = new Map([['server.ts', 'export const port = 3000;']]);
+    const { sessionId } = sessionService.createSession({
+      fileTree: fileTreeService.generateFileTree(files),
+      metadata: fileTreeService.generateMetadata(files, 'streaming-clean-test'),
+      files,
+      source: 'zip',
+    });
+
+    openaiService.generateStreamingCompletion = async () => {
+      return {
+        async *[Symbol.asyncIterator]() {
+          // Simulate model delta with reasoning
+          yield { choices: [{ delta: { reasoning: 'The user is asking about the port number.' } }] };
+          yield { choices: [{ delta: { content: 'The server listens on port 3000.' } }] };
+        },
+      } as any;
+    };
+
+    try {
+      const chunks: string[] = [];
+      const result = await chatService.streamMessage(
+        sessionId,
+        'Which port is used?',
+        undefined,
+        (c) => chunks.push(c)
+      );
+
+      // Verify reasoning was NOT streamed to user
+      assert.strictEqual(chunks.length, 1, 'Only content chunk must be delivered');
+      assert.strictEqual(chunks[0], 'The server listens on port 3000.');
+      assert(!result.response.includes('The user is asking'), 'Response must not contain reasoning');
+    } finally {
+      openaiService.generateStreamingCompletion = origStream;
+      sessionService.deleteSession(sessionId);
+    }
+  });
+
+  // Test 10: Graceful handling of large or incomplete repository context
+  await test('NAT-10: Informs context of sampled repository bounds when isSampled is true', () => {
+    const files = new Map([['app.js', 'console.log(1);']]);
+    const { sessionId } = sessionService.createSession({
+      fileTree: fileTreeService.generateFileTree(files),
+      metadata: {
+        name: 'large-repo',
+        totalFiles: 1000,
+        totalSize: 50000000,
+        languages: { JavaScript: 1000 },
+        fileTypes: { js: 1000 },
+        depth: 5,
+        rawTotalFiles: 3500,
+        analyzedFiles: 1000,
+        isSampled: true,
+      },
+      files,
+      source: 'zip',
+    });
+
+    try {
+      const ctx: any = (chatService as any).prepareChatContext(sessionId, 'Explain the repository scale.');
+      assert(ctx.systemPrompt.includes('sampled analysis subset'), 'System prompt must disclose sampled analysis');
+      assert(ctx.prompt.includes('Sampled analysis of 1000 files out of 3500 total repository files'), 'Prompt must disclose exact sampling counts');
+    } finally {
+      sessionService.deleteSession(sessionId);
+    }
   });
 
   console.log('\n========================================');

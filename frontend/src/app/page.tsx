@@ -30,10 +30,32 @@ const landingNavItems: PillNavItem[] = [
   { label: 'Features', href: '#features' },
 ];
 
-export default function HomePage() {
+function SessionExpiredBanner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const sessionExpired = searchParams.get('error') === 'session-expired';
+
+  if (!sessionExpired) return null;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="mb-8 p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-xl max-w-2xl mx-auto flex items-center justify-between gap-3 text-xs text-amber-200"
+    >
+      <span>Previous session expired. Enter a repository URL to launch a new analysis.</span>
+      <button
+        onClick={() => router.replace('/')}
+        className="font-mono underline hover:text-amber-100"
+      >
+        Dismiss
+      </button>
+    </motion.div>
+  );
+}
+
+export default function HomePage() {
+  const router = useRouter();
 
   const [activeTab, setActiveTab] = useState<'github' | 'zip'>('github');
   const [githubUrl, setGithubUrl] = useState('');
@@ -350,21 +372,9 @@ export default function HomePage() {
       {/* Main Container */}
       <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 md:pt-14 pb-24">
         {/* Session Expired Banner */}
-        {sessionExpired && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-8 p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-xl max-w-2xl mx-auto flex items-center justify-between gap-3 text-xs text-amber-200"
-          >
-            <span>Previous session expired. Enter a repository URL to launch a new analysis.</span>
-            <button
-              onClick={() => router.replace('/')}
-              className="font-mono underline hover:text-amber-100"
-            >
-              Dismiss
-            </button>
-          </motion.div>
-        )}
+        <React.Suspense fallback={null}>
+          <SessionExpiredBanner />
+        </React.Suspense>
 
         {/* SECTION 1: HERO */}
         <section className="mb-20">

@@ -26,13 +26,13 @@ interface ExplorerPaneProps {
 }
 
 export function ExplorerPane({
-  nodes,
-  isLoading,
-  expandedFolders,
+  nodes = [],
+  isLoading = false,
+  expandedFolders = new Set(),
   onToggleFolder,
   onFileClick,
-  selectedPath,
-  highlightedPaths,
+  selectedPath = null,
+  highlightedPaths = new Set(),
   onExpandAll,
   onCollapseAll,
 }: ExplorerPaneProps) {
@@ -83,15 +83,17 @@ export function ExplorerPane({
             No files match current filter.
           </div>
         ) : (
-          <FileTreeView
-            nodes={nodes}
-            expandedFolders={expandedFolders}
-            onToggleFolder={onToggleFolder}
-            onFileClick={onFileClick}
-            selectedPath={selectedPath}
-            highlightedPaths={highlightedPaths}
-            level={0}
-          />
+          <div role="tree" aria-label="File Explorer">
+            <FileTreeView
+              nodes={nodes}
+              expandedFolders={expandedFolders}
+              onToggleFolder={onToggleFolder}
+              onFileClick={onFileClick}
+              selectedPath={selectedPath}
+              highlightedPaths={highlightedPaths}
+              level={0}
+            />
+          </div>
         )}
       </div>
     </div>
@@ -158,6 +160,63 @@ function FileTreeNode({
   const isDirectory = node.type === 'directory';
   const isHighlighted = highlightedPaths.has(node.path);
   const hasChildren = Boolean(isDirectory && node.children && node.children.length > 0);
+  const shouldAnimate = expandedFolders.size <= 25 && level < 2;
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      if (isDirectory && !isExpanded) {
+        onToggleFolder(node.path);
+      } else if (isDirectory && isExpanded && node.children && node.children.length > 0) {
+        const currentBtn = e.currentTarget;
+        const parent = currentBtn.closest('.relative');
+        const nextItem = parent?.querySelector<HTMLElement>('[role="group"] [role="treeitem"]');
+        nextItem?.focus();
+      }
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      if (isDirectory && isExpanded) {
+        onToggleFolder(node.path);
+      } else {
+        const currentBtn = e.currentTarget;
+        const parentGroup = currentBtn.closest('[role="group"]');
+        const parentItem = parentGroup?.parentElement?.querySelector<HTMLElement>(':scope > button[role="treeitem"]');
+        parentItem?.focus();
+      }
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      const tree = e.currentTarget.closest('[role="tree"]');
+      if (tree) {
+        const items = Array.from(tree.querySelectorAll<HTMLElement>('[role="treeitem"]'));
+        const currentIndex = items.indexOf(e.currentTarget);
+        if (currentIndex >= 0 && currentIndex < items.length - 1) {
+          items[currentIndex + 1].focus();
+        }
+      }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      const tree = e.currentTarget.closest('[role="tree"]');
+      if (tree) {
+        const items = Array.from(tree.querySelectorAll<HTMLElement>('[role="treeitem"]'));
+        const currentIndex = items.indexOf(e.currentTarget);
+        if (currentIndex > 0) {
+          items[currentIndex - 1].focus();
+        }
+      }
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      const tree = e.currentTarget.closest('[role="tree"]');
+      const firstItem = tree?.querySelector<HTMLElement>('[role="treeitem"]');
+      firstItem?.focus();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      const tree = e.currentTarget.closest('[role="tree"]');
+      const items = tree ? Array.from(tree.querySelectorAll<HTMLElement>('[role="treeitem"]')) : [];
+      if (items.length > 0) {
+        items[items.length - 1].focus();
+      }
+    }
+  };
 
   return (
     <div className="relative">
@@ -174,6 +233,11 @@ function FileTreeNode({
 
       <button
         type="button"
+        role="treeitem"
+        aria-expanded={isDirectory ? isExpanded : undefined}
+        aria-selected={isSelected}
+        aria-level={level + 1}
+        onKeyDown={handleKeyDown}
         onClick={() => {
           if (isDirectory) {
             onToggleFolder(node.path);
@@ -222,15 +286,30 @@ function FileTreeNode({
         )}
       </button>
 
-      <AnimatePresence initial={false}>
-        {isDirectory && isExpanded && node.children && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.14, ease: 'easeOut' }}
-            className="overflow-hidden"
-          >
+      {isDirectory && isExpanded && node.children && (
+        shouldAnimate ? (
+          <AnimatePresence initial={false}>
+            <motion.div
+              role="group"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.14, ease: 'easeOut' }}
+              className="overflow-hidden"
+            >
+              <FileTreeView
+                nodes={node.children}
+                expandedFolders={expandedFolders}
+                onToggleFolder={onToggleFolder}
+                onFileClick={onFileClick}
+                selectedPath={selectedPath}
+                highlightedPaths={highlightedPaths}
+                level={level + 1}
+              />
+            </motion.div>
+          </AnimatePresence>
+        ) : (
+          <div role="group" className="overflow-hidden">
             <FileTreeView
               nodes={node.children}
               expandedFolders={expandedFolders}
@@ -240,9 +319,9 @@ function FileTreeNode({
               highlightedPaths={highlightedPaths}
               level={level + 1}
             />
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        )
+      )}
     </div>
   );
 }
