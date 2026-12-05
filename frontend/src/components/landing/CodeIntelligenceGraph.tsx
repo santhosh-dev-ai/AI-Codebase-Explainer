@@ -1,8 +1,13 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, type CSSProperties } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Play, RotateCcw, Crosshair, Sparkles } from 'lucide-react';
+import { ProfileCard } from '@/components/react-bits';
+
+const GRAPH_HOLO_PATTERN = `data:image/svg+xml,${encodeURIComponent(
+  "<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64' fill='none'><path d='M0 32H64M32 0V64' stroke='white' stroke-opacity='0.14' stroke-width='1'/><circle cx='32' cy='32' r='3' stroke='white' stroke-opacity='0.26' stroke-width='1'/><circle cx='0' cy='0' r='1.75' fill='white' fill-opacity='0.18'/><circle cx='64' cy='64' r='1.75' fill='white' fill-opacity='0.18'/></svg>"
+)}`;
 
 interface Node {
   id: string;
@@ -170,12 +175,39 @@ export function CodeIntelligenceGraph() {
   };
 
   return (
-    <div
-      ref={containerRef}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      className="relative w-full h-[410px] md:h-[460px] rounded-2xl border border-white/10 bg-void/80 backdrop-blur-md overflow-hidden select-none shadow-2xl group"
+    <ProfileCard
+      fluid
+      theme="dark"
+      backdropColor="#07090e"
+      iconUrl={GRAPH_HOLO_PATTERN}
+      name=""
+      title=""
+      showUserInfo={false}
+      radius={14}
+      holo={0.34}
+      glare={0.28}
+      tiltStrength={6}
+      parallax={5}
+      intro={true}
+      style={
+        {
+          '--pc-frame': 'rgba(15, 20, 32, 0.76)',
+          '--pc-frame-edge': 'rgba(34, 211, 238, 0.18)',
+          '--pc-frame-highlight': 'rgba(34, 211, 238, 0.12)',
+          '--pc-frame-shadow': '0 24px 50px -16px rgba(0, 0, 0, 0.75), 0 0 32px -12px rgba(34, 211, 238, 0.14)',
+          '--pc-tile': 'linear-gradient(180deg, rgba(10, 13, 20, 0.94) 0%, #07090e 100%)',
+          '--pc-tile-edge': 'rgba(255, 255, 255, 0.1)',
+          '--pc-tile-highlight': 'rgba(34, 211, 238, 0.12)',
+          '--pc-sheen': 'rgba(34, 211, 238, 0.16)',
+        } as CSSProperties
+      }
     >
+      <div
+        ref={containerRef}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
+        className="relative w-full h-[390px] md:h-[440px] overflow-hidden select-none group"
+      >
       {/* Background Reticle and Grid */}
       <div className="absolute inset-0 bg-[radial-gradient(rgba(34,211,238,0.07)_1px,transparent_1px)] bg-[size:22px_22px] pointer-events-none" />
       <div className="absolute inset-0 bg-gradient-to-t from-void via-transparent to-void/50 pointer-events-none" />
@@ -486,6 +518,7 @@ export function CodeIntelligenceGraph() {
           )}
         </div>
       </div>
-    </div>
+      </div>
+    </ProfileCard>
   );
 }

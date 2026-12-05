@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   FolderGit2,
 } from 'lucide-react';
+import { ShinyText, GlareHover } from '@/components/react-bits';
 
 export function ProductPreview() {
   const [activeTab, setActiveTab] = useState<'architecture' | 'code' | 'risks'>('architecture');
@@ -24,7 +25,18 @@ export function ProductPreview() {
           INTERACTIVE WORKSPACE PREVIEW
         </span>
         <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-white mb-2">
-          Designed for developers who move fast
+          <ShinyText
+            color="#d4d4d8"
+            shineColor="#ffffff"
+            speed={2.8}
+            delay={2.5}
+            shineWidth={35}
+            softness={0.85}
+            direction="right"
+            className="inline"
+          >
+            Designed for developers who move fast
+          </ShinyText>
         </h2>
         <p className="text-sm text-zinc-400 max-w-lg mx-auto">
           Explore how AI Codebase Explainer connects file trees, code syntax, architectural models, and risk registers into one unified workflow.
@@ -53,33 +65,30 @@ export function ProductPreview() {
           <div className="flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10">
             <button
               onClick={() => setActiveTab('architecture')}
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition-all ${
-                activeTab === 'architecture'
-                  ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/30'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
+              className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition-all ${activeTab === 'architecture'
+                ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/30'
+                : 'text-zinc-400 hover:text-zinc-200'
+                }`}
             >
               <Network className="w-3.5 h-3.5" />
               <span>Architecture</span>
             </button>
             <button
               onClick={() => setActiveTab('code')}
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition-all ${
-                activeTab === 'code'
-                  ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/30'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
+              className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition-all ${activeTab === 'code'
+                ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/30'
+                : 'text-zinc-400 hover:text-zinc-200'
+                }`}
             >
               <FileCode2 className="w-3.5 h-3.5" />
               <span>Code Inspector</span>
             </button>
             <button
               onClick={() => setActiveTab('risks')}
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition-all ${
-                activeTab === 'risks'
-                  ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/30'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
+              className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition-all ${activeTab === 'risks'
+                ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/30'
+                : 'text-zinc-400 hover:text-zinc-200'
+                }`}
             >
               <ShieldAlert className="w-3.5 h-3.5" />
               <span>Risk Radar</span>
@@ -100,66 +109,147 @@ export function ProductPreview() {
                 className="grid grid-cols-1 md:grid-cols-3 gap-4"
               >
                 {/* Module 1 */}
-                <div className="p-4 rounded-xl border border-cyan-400/20 bg-surface/80 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono font-semibold text-cyan-300">HTTP Dispatcher</span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-400/20">Entry</span>
+                <GlareHover
+                  width="100%"
+                  height="100%"
+                  background="rgba(15, 20, 32, 0.8)"
+                  borderRadius="12px"
+                  borderColor="rgba(34, 211, 238, 0.2)"
+                  mode="hover"
+                  variant="streak"
+                  glareColor="#cffafe"
+                  tintColor="#8b5cf6"
+                  glareOpacity={0.34}
+                  glareSize={30}
+                  softness={0.6}
+                  glareAngle={-45}
+                  blendMode="screen"
+                  rimGlint={true}
+                  transitionDuration={650}
+                  style={{ display: 'block' }}
+                >
+                  <div className="w-full h-full p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-mono font-semibold text-cyan-300">HTTP Dispatcher</span>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-400/20">Entry</span>
+                    </div>
+                    <p className="text-xs text-zinc-300 leading-relaxed">
+                      Processes incoming TCP/HTTP requests, initializes headers, and hands control over to middleware stack.
+                    </p>
+                    <div className="text-[11px] font-mono text-zinc-400 border-t border-white/5 pt-2 flex items-center justify-between">
+                      <span>lib/request.js</span>
+                      <span className="text-cyan-400">$\rightarrow$ Router</span>
+                    </div>
                   </div>
-                  <p className="text-xs text-zinc-300 leading-relaxed">
-                    Processes incoming TCP/HTTP requests, initializes headers, and hands control over to middleware stack.
-                  </p>
-                  <div className="text-[11px] font-mono text-zinc-400 border-t border-white/5 pt-2 flex items-center justify-between">
-                    <span>lib/request.js</span>
-                    <span className="text-cyan-400">$\rightarrow$ Router</span>
-                  </div>
-                </div>
+                </GlareHover>
 
                 {/* Module 2 */}
-                <div className="p-4 rounded-xl border border-violet-400/20 bg-surface/80 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono font-semibold text-violet-300">Router Pipeline</span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-violet-500/10 text-violet-300 border border-violet-400/20">Core Logic</span>
+                <GlareHover
+                  width="100%"
+                  height="100%"
+                  background="rgba(15, 20, 32, 0.8)"
+                  borderRadius="12px"
+                  borderColor="rgba(167, 139, 250, 0.2)"
+                  mode="hover"
+                  variant="streak"
+                  glareColor="#cffafe"
+                  tintColor="#8b5cf6"
+                  glareOpacity={0.34}
+                  glareSize={30}
+                  softness={0.6}
+                  glareAngle={-45}
+                  blendMode="screen"
+                  rimGlint={true}
+                  transitionDuration={650}
+                  style={{ display: 'block' }}
+                >
+                  <div className="w-full h-full p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-mono font-semibold text-violet-300">Router Pipeline</span>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-violet-500/10 text-violet-300 border border-violet-400/20">Core Logic</span>
+                    </div>
+                    <p className="text-xs text-zinc-300 leading-relaxed">
+                      Recursive layer matching mechanism that iterates over parameterized paths and executes next() callbacks.
+                    </p>
+                    <div className="text-[11px] font-mono text-zinc-400 border-t border-white/5 pt-2 flex items-center justify-between">
+                      <span>lib/router/index.js</span>
+                      <span className="text-violet-400">$\rightarrow$ Handlers</span>
+                    </div>
                   </div>
-                  <p className="text-xs text-zinc-300 leading-relaxed">
-                    Recursive layer matching mechanism that iterates over parameterized paths and executes next() callbacks.
-                  </p>
-                  <div className="text-[11px] font-mono text-zinc-400 border-t border-white/5 pt-2 flex items-center justify-between">
-                    <span>lib/router/index.js</span>
-                    <span className="text-violet-400">$\rightarrow$ Handlers</span>
-                  </div>
-                </div>
+                </GlareHover>
 
                 {/* Module 3 */}
-                <div className="p-4 rounded-xl border border-emerald-400/20 bg-surface/80 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono font-semibold text-emerald-300">Response Serializer</span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-400/20">Egress</span>
+                <GlareHover
+                  width="100%"
+                  height="100%"
+                  background="rgba(15, 20, 32, 0.8)"
+                  borderRadius="12px"
+                  borderColor="rgba(52, 211, 153, 0.2)"
+                  mode="hover"
+                  variant="streak"
+                  glareColor="#cffafe"
+                  tintColor="#8b5cf6"
+                  glareOpacity={0.34}
+                  glareSize={30}
+                  softness={0.6}
+                  glareAngle={-45}
+                  blendMode="screen"
+                  rimGlint={true}
+                  transitionDuration={650}
+                  style={{ display: 'block' }}
+                >
+                  <div className="w-full h-full p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-mono font-semibold text-emerald-300">Response Serializer</span>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-400/20">Egress</span>
+                    </div>
+                    <p className="text-xs text-zinc-300 leading-relaxed">
+                      Buffers JSON, streams, and headers into RFC-compliant responses with automatic content negotiation.
+                    </p>
+                    <div className="text-[11px] font-mono text-zinc-400 border-t border-white/5 pt-2 flex items-center justify-between">
+                      <span>lib/response.js</span>
+                      <span className="text-emerald-400">Done</span>
+                    </div>
                   </div>
-                  <p className="text-xs text-zinc-300 leading-relaxed">
-                    Buffers JSON, streams, and headers into RFC-compliant responses with automatic content negotiation.
-                  </p>
-                  <div className="text-[11px] font-mono text-zinc-400 border-t border-white/5 pt-2 flex items-center justify-between">
-                    <span>lib/response.js</span>
-                    <span className="text-emerald-400">Done</span>
-                  </div>
-                </div>
+                </GlareHover>
 
                 {/* Data Flow Diagram Card */}
-                <div className="md:col-span-3 p-4 rounded-xl border border-white/10 bg-elevated/40 flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-400/20 flex items-center justify-center text-cyan-400">
-                      <Network className="w-5 h-5" />
+                <GlareHover
+                  width="100%"
+                  height="auto"
+                  background="rgba(21, 27, 42, 0.4)"
+                  borderRadius="12px"
+                  borderColor="rgba(255, 255, 255, 0.1)"
+                  mode="hover"
+                  variant="streak"
+                  glareColor="#cffafe"
+                  tintColor="#8b5cf6"
+                  glareOpacity={0.34}
+                  glareSize={28}
+                  softness={0.6}
+                  glareAngle={-45}
+                  blendMode="screen"
+                  rimGlint={true}
+                  transitionDuration={650}
+                  className="md:col-span-3"
+                  style={{ display: 'block' }}
+                >
+                  <div className="w-full p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-400/20 flex items-center justify-center text-cyan-400">
+                        <Network className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h4 className="text-xs font-semibold text-white">Full Dependency Topology Mapped</h4>
+                        <p className="text-[11px] text-zinc-400">28 internal modules · 4 external packages · 0 cyclic imports</p>
+                      </div>
                     </div>
-                    <div>
-                      <h4 className="text-xs font-semibold text-white">Full Dependency Topology Mapped</h4>
-                      <p className="text-[11px] text-zinc-400">28 internal modules · 4 external packages · 0 cyclic imports</p>
+                    <div className="flex items-center gap-2 text-xs font-mono text-cyan-300">
+                      <span>100% Analysis Confidence</span>
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 text-xs font-mono text-cyan-300">
-                    <span>100% Analysis Confidence</span>
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  </div>
-                </div>
+                </GlareHover>
               </motion.div>
             )}
 
